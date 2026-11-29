@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Навигация по университету — Карта кампуса · РУТ (МИИТ)</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Шапка сайта -->
+    <header class="site-header">
+      <div class="header-inner">
+        <a
+          class="brand-link"
+          href="https://miit.ru/"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Официальный сайт РУТ (МИИТ)"
+        >
+          <span class="brand-crest" aria-hidden="true">
+            <svg viewBox="0 0 36 36" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="18" cy="18" r="17" fill="#1E3A8A" stroke="#CBD5E1" stroke-width="1.5"/>
+              <path d="M18 6.5L27 10V17.5C27 23.2 23.1 27.6 18 29.5C12.9 27.6 9 23.2 9 17.5V10L18 6.5Z" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M18 9.5V26.2M12.5 14.5H23.5M14 20.5H22" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">РУТ (МИИТ)</span>
+            <span class="brand-sub">Навигация по университету</span>
+          </span>
+        </a>
+
+        <h1 class="header-title">Карта кампуса · РУТ (МИИТ)</h1>
+
+        <div class="header-badge" aria-label="Текущий план">
+          <span class="header-badge-dot" aria-hidden="true"></span>
+          <span id="header-location-label">Корпус 3 · 5 этаж</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Панель фильтров и поиска -->
+    <section class="controls-bar" aria-label="Фильтры и поиск по карте">
+      <div class="controls-inner">
+        <div class="select-card">
+          <label class="select-label" for="building-select">Корпус</label>
+          <div class="select-wrap">
+            <select id="building-select" class="control-select" aria-label="Выбор корпуса"></select>
+            <svg class="select-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+              <path d="M5.5 7.5L10 12L14.5 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="select-card">
+          <label class="select-label" for="floor-select">Этаж</label>
+          <div class="select-wrap">
+            <select id="floor-select" class="control-select" aria-label="Выбор этажа"></select>
+            <svg class="select-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+              <path d="M5.5 7.5L10 12L14.5 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="search-wrapper">
+          <form id="search-form" class="search-form" autocomplete="off" role="search">
+            <div class="search-input-box">
+              <svg class="search-icon" viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="5.75" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <input
+                id="search-input"
+                type="text"
+                class="search-input"
+                placeholder="Поиск аудитории (например, 3506 или 3319)"
+                aria-label="Поиск аудитории или объекта"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="search-suggestions"
+              >
+              <button
+                id="search-clear-btn"
+                type="button"
+                class="search-clear-btn"
+                aria-label="Очистить поиск"
+                hidden
+              >
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+                  <path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+            <button type="submit" class="search-submit-btn">Найти</button>
+          </form>
+
+          <ul id="search-suggestions" class="search-suggestions" role="listbox" hidden></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Основная область карты -->
+    <main class="map-main">
+      <div class="map-card">
+        <!-- Активный план корпуса 3 этажа 5 -->
+        <div id="map-viewport" class="map-viewport" tabindex="0" aria-label="Интерактивный план этажа">
+          <div id="map-transform-layer" class="map-transform-layer">
+            <div id="map-stage" class="map-stage">
+              <img
+                id="map-image"
+                src="assets/plan-k3-e5.png"
+                alt="План 3 корпуса 5 этажа РУТ (МИИТ)"
+                draggable="false"
+                onerror="if (!this.dataset.fallbackApplied) { this.dataset.fallbackApplied = '1'; this.src = '_refs/plan_original.jpg'; }"
+              >
+              <div id="map-overlay" class="map-overlay" aria-label="Интерактивные объекты на этаже"></div>
+              <div id="map-pin" class="map-pin" hidden aria-hidden="true">
+                <span class="map-pin-pulse"></span>
+                <svg class="map-pin-svg" viewBox="0 0 32 40" width="32" height="40" fill="none">
+                  <path d="M16 1C8.268 1 2 7.268 2 15C2 25.5 16 38.5 16 38.5C16 38.5 30 25.5 30 15C30 7.268 23.732 1 16 1Z" fill="#2563EB" stroke="#FFFFFF" stroke-width="2.5"/>
+                  <circle cx="16" cy="15" r="5" fill="#FFFFFF"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Верхняя правая панель: Легенда и кнопки масштаба -->
+          <div class="map-controls-top-right">
+            <div class="legend-widget">
+              <button
+                id="legend-toggle-btn"
+                type="button"
+                class="legend-toggle-btn"
+                aria-expanded="true"
+                aria-controls="legend-body"
+              >
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                  <path d="M10 2.5L17.5 6.5L10 10.5L2.5 6.5L10 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                  <path d="M2.5 10.5L10 14.5L17.5 10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M2.5 14L10 18L17.5 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Легенда</span>
+                <svg class="legend-caret" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+                  <path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+
+              <div id="legend-body" class="legend-body">
+                <button type="button" class="legend-item is-active" data-filter-type="room" aria-pressed="true">
+                  <span class="legend-dot legend-dot--room"></span>
+                  <span class="legend-text">Аудитории</span>
+                </button>
+                <button type="button" class="legend-item is-active" data-filter-type="stairs" aria-pressed="true">
+                  <span class="legend-dot legend-dot--stairs"></span>
+                  <span class="legend-text">Лестницы</span>
+                </button>
+                <button type="button" class="legend-item is-active" data-filter-type="wc" aria-pressed="true">
+                  <span class="legend-dot legend-dot--wc"></span>
+                  <span class="legend-text">Туалеты</span>
+                </button>
+                <button type="button" class="legend-item is-active" data-filter-type="elevator" aria-pressed="true">
+                  <span class="legend-dot legend-dot--elevator"></span>
+                  <span class="legend-text">Лифты</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="zoom-stack" role="group" aria-label="Масштаб карты">
+              <button id="zoom-in-btn" type="button" class="map-icon-btn" title="Приблизить (+)" aria-label="Приблизить">
+                <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+                  <path d="M10 4.5V15.5M4.5 10H15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </button>
+              <div class="zoom-divider" aria-hidden="true"></div>
+              <button id="zoom-out-btn" type="button" class="map-icon-btn" title="Отдалить (−)" aria-label="Отдалить">
+                <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+                  <path d="M4.5 10H15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Нижняя правая кнопка сброса вида -->
+          <div class="map-controls-bottom-right">
+            <span id="zoom-percent-badge" class="zoom-percent-badge" aria-live="polite">100%</span>
+            <button id="reset-view-btn" type="button" class="reset-view-btn" title="Сбросить вид и масштаб" aria-label="Сбросить вид">
+              <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+                <circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.7"/>
+                <path d="M10 2.5V5.5M10 14.5V17.5M2.5 10H5.5M14.5 10H17.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                <circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.4" stroke-opacity="0.35"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Карточка информации о выбранном объекте -->
+          <aside id="info-card" class="info-card" hidden aria-live="polite" aria-label="Информация об объекте">
+            <div class="info-card-header">
+              <span id="info-type-badge" class="info-type-badge">Аудитория</span>
+              <button id="info-close-btn" type="button" class="info-close-btn" aria-label="Закрыть карточку">
+                <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
+                  <path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+            <h2 id="info-title" class="info-title"></h2>
+            <p id="info-wing" class="info-wing"></p>
+            <p id="info-description" class="info-description"></p>
+          </aside>
+
+          <!-- Подсказка управления внизу слева -->
+          <div class="map-hint" aria-hidden="true">
+            Кликните по аудитории · Перетаскивайте карту · Колесо мыши для зума
+          </div>
+        </div>
+
+        <!-- Заглушка для остальных корпусов и этажей -->
+        <div id="empty-state" class="empty-state" hidden>
+          <div class="empty-state-card">
+            <div class="empty-state-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="48" height="48" fill="none">
+                <rect x="6" y="10" width="36" height="28" rx="6" fill="#EFF6FF" stroke="#93C5FD" stroke-width="2"/>
+                <path d="M15 20H33M15 26H27" stroke="#3B82F6" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="34" cy="30" r="5" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+                <path d="M34 28V30.2L35.4 31.2" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <h2 class="empty-state-title">План для этого корпуса и этажа скоро будет добавлен</h2>
+            <p id="empty-state-subtitle" class="empty-state-subtitle"></p>
+            <button id="go-default-btn" type="button" class="empty-state-btn">
+              Перейти к 3 корпусу, 5 этажу
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
