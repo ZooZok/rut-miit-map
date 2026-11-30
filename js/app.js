@@ -218,22 +218,33 @@
 
   function selectItem(itemId, options) {
     const opts = options || {};
-    const defaultPlan = getDefaultPlan();
-    const targetExists = defaultPlan && defaultPlan.items.some(function (it) {
-      return it.id === itemId;
-    });
+    let targetPlanKey = opts.planKey || null;
+    let targetPlan = targetPlanKey ? DATA.plans[targetPlanKey] : getActivePlan();
 
-    if (!targetExists) {
+    if (!targetPlan || !targetPlan.items.some(function (it) { return it.id === itemId; })) {
+      targetPlan = null;
+      const planKeys = Object.keys(DATA.plans);
+      for (let i = 0; i < planKeys.length; i += 1) {
+        const key = planKeys[i];
+        const candidate = DATA.plans[key];
+        if (candidate && candidate.items.some(function (it) { return it.id === itemId; })) {
+          targetPlan = candidate;
+          targetPlanKey = key;
+          break;
+        }
+      }
+    }
+
+    if (!targetPlan) {
       return;
     }
 
-    // При выборе из поиска — автоматически переходим на Корпус 3, 5 этаж
     const switchedLocation =
-      state.buildingId !== DATA.defaultBuildingId || state.floor !== DATA.defaultFloor;
+      state.buildingId !== targetPlan.buildingId || state.floor !== targetPlan.floor;
 
     if (switchedLocation) {
-      state.buildingId = DATA.defaultBuildingId;
-      state.floor = DATA.defaultFloor;
+      state.buildingId = targetPlan.buildingId;
+      state.floor = targetPlan.floor;
       els.buildingSelect.value = state.buildingId;
       populateFloorSelect();
       updateHeaderLocationLabel();
@@ -249,7 +260,6 @@
         return entry.id === itemId;
       });
       if (item) {
-        // Небольшая задержка после смены скрытого контейнера, чтобы размеры viewport были актуальны
         if (switchedLocation) {
           requestAnimationFrame(function () {
             recomputeBaseSize();
@@ -274,6 +284,13 @@
     if (plan) {
       els.emptyState.hidden = true;
       els.mapViewport.hidden = false;
+      if (els.mapImage && plan.imageSrc) {
+        if (els.mapImage.getAttribute("src") !== plan.imageSrc) {
+          els.mapImage.src = plan.imageSrc;
+        }
+        const building = getBuildingById(plan.buildingId);
+        els.mapImage.alt = "План " + (building ? building.name : "") + ", " + plan.floor + " этаж РУТ (МИИТ)";
+      }
       renderMapZones();
       requestAnimationFrame(function () {
         recomputeBaseSize();
@@ -286,7 +303,7 @@
       const building = getBuildingById(state.buildingId);
       const buildingName = building ? building.name : "";
       els.emptyStateSubtitle.textContent =
-        "Выбрано: " + buildingName + ", " + state.floor + " этаж. Сейчас доступна интерактивная схема 3 корпуса, 5 этажа.";
+        "Выбрано: " + buildingName + ", " + state.floor + " этаж. Сейчас доступны интерактивные схемы 3 корпуса: 3 и 5 этажи.";
     }
   }
 
@@ -443,38 +460,50 @@
   // ------------------------------------------------------------------------
   function searchItems(rawQuery) {
     const query = rawQuery.trim().toLowerCase();
-    const plan = getDefaultPlan();
-    if (!plan || !query) {
+    if (!query) {
       return [];
     }
 
+    const activePlan = getActivePlan();
     const scored = [];
-    plan.items.forEach(function (item) {
-      const codeLower = item.code.toLowerCase();
-      const titleLower = item.title.toLowerCase();
-      const wingLower = item.wing.toLowerCase();
-      const descLower = item.description.toLowerCase();
-      const typeLabelLower = (DATA.typeLabels[item.type] || "").toLowerCase();
-      const keywordsJoined = item.keywords.join(" ").toLowerCase();
-
-      let score = 0;
-      if (codeLower === query) {
-        score = 100;
-      } else if (codeLower.startsWith(query)) {
-        score = 80;
-      } else if (codeLower.includes(query)) {
-        score = 65;
-      } else if (titleLower.includes(query)) {
-        score = 50;
-      } else if (keywordsJoined.includes(query) || typeLabelLower.includes(query)) {
-        score = 35;
-      } else if (wingLower.includes(query) || descLower.includes(query)) {
-        score = 20;
+    Object.keys(DATA.plans).forEach(function (planKey) {
+      const plan = DATA.plans[planKey];
+      if (!plan || !plan.items) {
+        return;
       }
+      const isCurrentPlan = activePlan === plan;
+      plan.items.forEach(function (item) {
+        const codeLower = item.code.toLowerCase();
+        const titleLower = item.title.toLowerCase();
+        const wingLower = item.wing.toLowerCase();
+        const descLower = item.description.toLowerCase();
+        const typeLabelLower = (DATA.typeLabels[item.type] || "").toLowerCase();
+        const keywordsJoined = item.keywords.join(" ").toLowerCase();
 
-      if (score > 0) {
-        scored.push({ item: item, score: score });
-      }
+        let score = 0;
+        if (codeLower === query) {
+          score = 100;
+        } else if (codeLower.startsWith(query)) {
+          score = 80;
+        } else if (codeLower.includes(query)) {
+          score = 65;
+        } else if (titleLower.includes(query)) {
+          score = 50;
+        } else if (keywordsJoined.includes(query) || typeLabelLower.includes(query)) {
+          score = 35;
+        } else if (wingLower.includes(query) || descLower.includes(query)) {
+          score = 20;
+        }
+
+        if (score > 0) {
+          scored.push({
+            item: item,
+            planKey: planKey,
+            floor: plan.floor,
+            score: score + (isCurrentPlan ? 1 : 0)
+          });
+        }
+      });
     });
 
     scored.sort(function (a, b) {
@@ -485,7 +514,11 @@
     });
 
     return scored.map(function (entry) {
-      return entry.item;
+      return {
+        item: entry.item,
+        planKey: entry.planKey,
+        floor: entry.floor
+      };
     });
   }
 
@@ -512,7 +545,8 @@
       return;
     }
 
-    matches.slice(0, 10).forEach(function (item, index) {
+    matches.slice(0, 10).forEach(function (match, index) {
+      const item = match.item;
       const li = document.createElement("li");
       li.className = "suggestion-item";
       li.setAttribute("role", "option");
@@ -527,7 +561,9 @@
 
       const subSpan = document.createElement("span");
       subSpan.className = "suggestion-sub";
-      subSpan.textContent = item.wing + " · " + item.description;
+      const floorPrefix = match.floor + " этаж";
+      const wingText = item.wing.includes("этаж") ? item.wing : floorPrefix + " · " + item.wing;
+      subSpan.textContent = wingText + " · " + item.description;
 
       mainDiv.appendChild(titleSpan);
       mainDiv.appendChild(subSpan);
@@ -541,7 +577,7 @@
 
       li.addEventListener("mousedown", function (event) {
         event.preventDefault();
-        chooseSuggestion(item);
+        chooseSuggestion(match);
       });
 
       els.searchSuggestions.appendChild(li);
@@ -572,11 +608,12 @@
     });
   }
 
-  function chooseSuggestion(item) {
+  function chooseSuggestion(match) {
+    const item = match.item || match;
     els.searchInput.value = item.code;
     els.searchClearBtn.hidden = false;
     closeSuggestions();
-    selectItem(item.id, { focus: true });
+    selectItem(item.id, { planKey: match.planKey, focus: true });
   }
 
   // ------------------------------------------------------------------------
